@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Gym Member Onboarding & Trainer Alert System</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #0f172a; color: #f8fafc; max-width: 960px; margin: 30px auto; padding: 0 20px; }
+        h1 { color: #38bdf8; }
+        .card { background: #1e293b; padding: 20px; border-radius: 10px; margin-bottom: 20px; }
+        input, select, button { padding: 10px; margin: 6px 6px 6px 0; border-radius: 6px; border: none; font-size: 14px; }
+        input, select { background: #334155; color: white; }
+        button { background: #22c55e; color: #052e16; font-weight: bold; cursor: pointer; }
+        button:hover { background: #16a34a; }
+        .delete-btn { background: #ef4444; color: white; padding: 6px 10px; }
+        .delete-btn:hover { background: #dc2626; }
+        .msg { margin-top: 10px; font-weight: bold; }
+        table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+        th, td { padding: 10px; text-align: left; border-bottom: 1px solid #334155; }
+        th { color: #38bdf8; }
+    </style>
+</head>
+<body>
+<h1>Gym Member Onboarding & Trainer Alert System</h1>
+
+<div class="card">
+    <h3>Register New Member</h3>
+    <input type="text" id="fullName" placeholder="Full Name (e.g. Dheeraj Rai)" required>
+    <input type="text" id="phone" placeholder="10-Digit Phone" required>
+    <select id="planType">
+        <option value="BASIC">BASIC (Rs 800 / 1 Mo)</option>
+        <option value="PRO">PRO (Rs 2000 / 1 Mo)</option>
+        <option value="VIP">VIP (Rs 1500 / 3 Mo)</option>
+    </select>
+    <button onclick="signupMember()">Register & Alert Trainer</button>
+    <div id="statusMsg" class="msg"></div>
+</div>
+
+<div class="card">
+    <h3>Active Members & Assigned Trainers</h3>
+    <table>
+        <thead>
+        <tr>
+            <th>ID</th><th>Name</th><th>Phone</th><th>Plan</th><th>Fee</th><th>Trainer</th><th>Expiry</th><th>Status</th><th>Action</th>
+        </tr>
+        </thead>
+        <tbody id="memberTable"></tbody>
+    </table>
+</div>
+
+<script>
+    async function loadMembers() {
+        const res = await fetch('/api/members');
+        const members = await res.json();
+        const tbody = document.getElementById('memberTable');
+        tbody.innerHTML = members.map(m => `
+            <tr>
+                <td>${m.id}</td>
+                <td>${m.fullName}</td>
+                <td>${m.phone}</td>
+                <td>${m.planType}</td>
+                <td>Rs ${m.feePaid}</td>
+                <td>${m.assignedTrainer}</td>
+                <td>${m.expiryDate}</td>
+                <td>${m.status}</td>
+                <td><button class="delete-btn" onclick="deleteMember(${m.id})">Delete</button></td>
+            </tr>
+        `).join('');
+    }
+
+    async function deleteMember(id) {
+        const res = await fetch(`/api/members/${id}`, { method: 'DELETE' });
+        if (res.ok) {
+            loadMembers();
+        }
+    }
+
+    async function signupMember() {
+        const msg = document.getElementById('statusMsg');
+        const payload = {
+            fullName: document.getElementById('fullName').value,
+            phone: document.getElementById('phone').value,
+            planType: document.getElementById('planType').value
+        };
+        const res = await fetch('/api/members/signup', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (res.ok) {
+            msg.style.color = '#4ade80';
+            msg.innerText = `Success! Assigned ${data.assignedTrainer} to ${data.fullName}.`;
+            document.getElementById('fullName').value = '';
+            document.getElementById('phone').value = '';
+            loadMembers();
+        } else {
+            msg.style.color = '#f87171';
+            msg.innerText = `Error: ${data.message || 'Could not register member'}`;
+        }
+    }
+
+    loadMembers();
+</script>
+</body>
+</html>
